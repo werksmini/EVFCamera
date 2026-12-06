@@ -6,14 +6,16 @@ from datetime import datetime
 
 from . import menu
 from .actions import A
+from .battery import Battery
 from .modes import MODES
 from .settings import Settings
 from .ui import UI
 
 
 class App:
-    def __init__(self, cfg, cam, q=None):
+    def __init__(self, cfg, cam, q=None, battery=None):
         self.cfg = cfg
+        self.battery = battery
         self.cam = cam
         self.q = q or queue.Queue()
         self.ui = UI(cfg)
@@ -115,6 +117,7 @@ class App:
     def draw(self):
         md = self.cam.metadata()
         self.update_focus(md)
+        self.ui.battery = self.battery.text() if self.battery else None
         self.cam.show_overlay(self.ui.finish(self.mode.render(md)))
 
     def run(self):

@@ -8,6 +8,7 @@ import threading
 from . import config
 from .actions import HELP
 from .app import App
+from .battery import Battery
 from .inputs import Inputs
 
 
@@ -33,7 +34,9 @@ def main():
     inputs = Inputs(q, buttons=None if args.fake else cfg.buttons).start()
     print("EVFCamera running. Controls from:", ", ".join(inputs.sources) or "none")
     print(HELP)
-    app = App(cfg, cam, q)
+    battery = Battery(enabled=not args.fake)
+    print(battery.status(), flush=True)
+    app = App(cfg, cam, q, battery=battery)
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt))
     try:
         app.run()
@@ -46,7 +49,8 @@ def main():
 
 def shutdown(app, inputs, cam, timeout=3.0):
     """Close everything, step by step; if any step hangs, say which and force the exit."""
-    steps = [("settings", app.save_settings), ("buttons and keyboard", inputs.close), ("camera", cam.close)]
+    steps = [("settings", app.save_settings), ("buttons and keyboard", inputs.close),
+             ("battery", app.battery.close if app.battery else (lambda: None)), ("camera", cam.close)]
 
     def run_steps():
         for name, fn in steps:

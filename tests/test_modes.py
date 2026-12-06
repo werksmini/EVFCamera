@@ -255,3 +255,18 @@ def test_play_is_back_inside_the_menu():
 def test_button_map_uses_outer_row_pins_only():
     outer_row_gpios = {14, 15, 18, 23, 24, 25, 8, 7, 12, 16, 20, 21}
     assert set(config.Config().buttons) <= outer_row_gpios
+
+
+def test_battery_reads_gauge_and_shows_in_top_bar():
+    from evfcam.battery import Battery
+
+    class FakeBus:
+        def read_i2c_block_data(self, addr, reg, n):
+            assert addr == 0x36
+            return {0x02: [0xC8, 0x00], 0x04: [87, 128]}[reg]   # 51200 * 78.125 uV = 4.0 V, 87.5 %
+
+    b = Battery(enabled=False)
+    b._bus = FakeBus()
+    assert b._read()
+    assert abs(b.volts - 4.0) < 1e-6 and b.text() == "88%"
+    assert Battery(enabled=False).text() is None

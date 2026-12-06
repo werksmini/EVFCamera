@@ -43,6 +43,7 @@ class UI:
         self.small = load_font(int(20 * k))
         self.bar_h = int(48 * k)
         self._toast, self._toast_until = "", 0.0
+        self.battery = None                      # e.g. "87%", set by the app; None hides it
 
     # --- helpers ----------------------------------------------------------------------
     def canvas(self, fill=(0, 0, 0, 0)):
@@ -82,14 +83,18 @@ class UI:
         d.text((W * 0.24, y), f"ISO {round(gain * 100)}", font=self.big,
                fill=YELLOW if fixed_iso else WHITE, anchor="lm")
         wb = st.wb if st and st.wb != "Auto" else f"{md.get('ColourTemperature', 0)}K"
-        d.text((W * 0.44, y), wb, font=self.mid if len(wb) > 6 else self.big, fill=WHITE, anchor="lm")
+        d.text((W * 0.44, y), wb, font=self.mid if len(wb) > 5 else self.big, fill=WHITE, anchor="lm")
         ev = st.ev if st and mode != "Manual" else 0
         if ev:
             # Heuristic: the auto exposure only adds digital gain once shutter and analogue gain
             # are maxed out, so more +EV can't brighten the picture any further.
             limit = ev > 0 and md.get("DigitalGain", 1.0) > 1.1
-            d.text((W * 0.63, y), f"{ev:+.1f}" + (" MAX" if limit else " EV"), font=self.big,
+            d.text((W * 0.575, y), f"{ev:+.1f}" + (" MAX" if limit else " EV"), font=self.big,
                    fill=RED if limit else YELLOW, anchor="lm")
+        if self.battery:
+            low = float(self.battery.rstrip("%")) < 15
+            x = W - 16 - d.textlength("AE LOCK", font=self.mid) - 20     # just left of the AE label
+            d.text((x, y), self.battery, font=self.mid, fill=RED if low else WHITE, anchor="rm")
         if mode != "Manual":
             locked = md.get("AeLocked", False)
             d.text((W - 16, y), "AE LOCK" if locked else "AE", font=self.mid,
