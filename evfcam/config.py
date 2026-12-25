@@ -44,6 +44,19 @@ def bench() -> Config:
     return Config()
 
 
+def screen_mode():
+    """The HDMI screen's preferred mode as (w, h), from the kernel; None if it can't tell."""
+    import glob
+    for path in glob.glob("/sys/class/drm/card*-HDMI-A-1/modes"):
+        try:
+            first = open(path).readline().strip()      # e.g. "1280x960"
+            w, h = first.split("x")
+            return int(w), int(h.rstrip("i"))
+        except (OSError, ValueError):
+            pass
+    return None
+
+
 def evf() -> Config:
     """The 0.4" EVF: 1280x960, filled edge to edge, not flipped."""
     return Config(win_x=0, win_y=0, win_w=1280, win_h=960, flip=False)

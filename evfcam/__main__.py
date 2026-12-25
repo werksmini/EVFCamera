@@ -1,4 +1,4 @@
-"""Start the camera app:  python3 -m evfcam  [--evf] [--fake] [--photos DIR]"""
+"""Start the camera app:  python3 -m evfcam  [--evf | --bench] [--fake] [--photos DIR]"""
 import argparse
 import os
 import queue
@@ -15,11 +15,15 @@ from .inputs import Inputs
 def main():
     ap = argparse.ArgumentParser(prog="evfcam")
     ap.add_argument("--evf", action="store_true", help="use the 1280x960 EVF layout (no flip)")
+    ap.add_argument("--bench", action="store_true", help="use the bench monitor layout")
     ap.add_argument("--fake", action="store_true", help="no camera: develop the UI anywhere")
     ap.add_argument("--photos", help="folder for photos (default ~/evfpi/photos)")
     args = ap.parse_args()
 
-    cfg = config.evf() if args.evf else config.bench()
+    # With neither flag, pick the layout from the screen: the EVF reports 1280x960.
+    use_evf = args.evf or (not args.bench and config.screen_mode() == (1280, 960))
+    cfg = config.evf() if use_evf else config.bench()
+    print("layout:", "EVF 1280x960" if use_evf else "bench monitor", flush=True)
     if args.photos:
         cfg.photos_dir = args.photos
 
