@@ -1,0 +1,14 @@
+# libcamera pipeline settings for the Pi Zero 2 W (512 MB, shared camera memory).
+# The stock rpi_apps.yaml asks for 4 internal sensor buffers; at full resolution
+# (4056x3040, 12-bit) that is ~74 MB on top of the 33 MB photo buffer, which the Zero
+# can't always find after the first shot. Fewer buffers can drop a preview frame now and
+# then; it doesn't affect photos. evfcam/camcore.py points libcamera here at startup.
+{
+    "version": 1.0,
+    "target": "bcm2835",
+    "pipeline_handler":
+    {
+        "min_unicam_buffers": 1,
+        "min_total_unicam_buffers": 2
+    }
+}

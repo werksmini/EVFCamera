@@ -101,3 +101,11 @@ python3 EVFCamera/bench/camera.py
 ```
 
 Set `FLIP = False` at the top of a script when using the EVF instead of the flipped bench monitor.
+
+## If a photo fails with "Cannot allocate memory"
+
+The Zero 2 W shares its 512 MB with the camera's memory pool (CMA). The app already asks libcamera for fewer internal buffers (`evfcam/libcamera_lowmem.yaml`), shows "PHOTO FAILED" and keeps running if a shot still doesn't fit. Startup prints `camera memory: CMA x/y MB free`. If failures continue, enlarge the pool in `/boot/firmware/config.txt` and reboot:
+
+```
+dtoverlay=vc4-kms-v3d,cma-320
+```

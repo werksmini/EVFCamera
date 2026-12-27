@@ -4,6 +4,7 @@ Camera     talks to the real HQ camera through Picamera2.
 FakeCamera has the same methods and runs anywhere, for developing the UI off the Pi.
 """
 import math
+import os
 import time
 
 import numpy as np
@@ -54,8 +55,28 @@ def control_values(s):
     return c
 
 
+LOWMEM_YAML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "libcamera_lowmem.yaml")
+
+
+def cma_text():
+    """Camera memory (CMA) free/total, e.g. 'CMA 180/256 MB free'; '' if unknown."""
+    try:
+        info = dict(line.split(":", 1) for line in open("/proc/meminfo"))
+        total = int(info["CmaTotal"].split()[0]) // 1024
+        free = int(info["CmaFree"].split()[0]) // 1024
+        return f"CMA {free}/{total} MB free"
+    except (OSError, KeyError, ValueError):
+        return ""
+
+
+class CaptureError(RuntimeError):
+    """The photo failed but the live view is back: the app can carry on."""
+
+
 class Camera:
     def __init__(self, cfg):
+        # Must be set before libcamera starts. Set LIBCAMERA_RPI_CONFIG_FILE yourself to override.
+        os.environ.setdefault("LIBCAMERA_RPI_CONFIG_FILE", LOWMEM_YAML)
         from libcamera import Transform
         from picamera2 import Picamera2, Preview
 
@@ -144,7 +165,11 @@ class Camera:
         self.set_zoom(1)
         # Switch modes ourselves (not switch_mode_and_capture_*), so the way back uses
         # self.preview_cfg with the current settings in it.
-        self.p.switch_mode(self.still_cfg)
+        try:
+            self.p.switch_mode(self.still_cfg)
+        except RuntimeError as e:
+            self.p.switch_mode(self.preview_cfg)      # if this fails too, the camera is gone
+            raise CaptureError(f"{e} ({cma_text()})") from e
         try:
             if not self.raw:
                 self.p.capture_file(path)

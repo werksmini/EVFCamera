@@ -7,6 +7,7 @@ from datetime import datetime
 from . import menu
 from .actions import A
 from .battery import Battery
+from .camcore import CaptureError
 from .modes import MODES
 from .settings import Settings
 from .ui import UI
@@ -110,7 +111,12 @@ class App:
         if st.capture_flash:
             self.cam.show_overlay(self.ui.finish(self.ui.capture_flash()))
             self.cam.wait_frame()          # let the flash reach the screen before the preview freezes
-        files = self.cam.capture(path)
+        try:
+            files = self.cam.capture(path)
+        except CaptureError as e:
+            print("photo failed:", e, flush=True)
+            self.ui.toast("PHOTO FAILED: camera memory", 2.5)
+            return
         print("saved", ", ".join(files), flush=True)
 
         if frame is not None:

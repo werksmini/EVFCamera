@@ -34,8 +34,10 @@ def main():
         from .camcore import FakeCamera
         cam = FakeCamera(cfg)
     else:
-        from .camcore import Camera
+        from .camcore import Camera, cma_text
         cam = Camera(cfg)
+        print("camera memory:", cma_text() or "unknown", "| pipeline:",
+              os.environ.get("LIBCAMERA_RPI_CONFIG_FILE"), flush=True)
 
     q = queue.Queue()
     inputs = Inputs(q, buttons=None if args.fake else cfg.buttons).start()
