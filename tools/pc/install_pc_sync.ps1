@@ -35,7 +35,9 @@ if (-not (Test-Path $key)) {
 & ssh -o BatchMode=yes -o ConnectTimeout=5 $PiHost "true" 2>$null
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Putting the key on the Pi: enter the Pi password once."
-    Get-Content "$key.pub" | & ssh $PiHost "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+    # The key goes in the command, not through a pipe: Windows ssh would read piped text as the password.
+    $pub = (Get-Content "$key.pub" -Raw).Trim()
+    & ssh $PiHost "mkdir -p ~/.ssh && chmod 700 ~/.ssh && grep -qxF '$pub' ~/.ssh/authorized_keys 2>/dev/null || echo '$pub' >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys"
     & ssh -o BatchMode=yes -o ConnectTimeout=5 $PiHost "true"
     if ($LASTEXITCODE -ne 0) { Write-Error "Key login to $PiHost still fails; is the Pi on and the address right?"; exit 1 }
 }
