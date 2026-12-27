@@ -54,17 +54,19 @@ def main():
         print("interrupted: closing down")
     finally:
         shutdown(app, inputs, cam)
-    if app.exit_action == "poweroff":
-        poweroff()
+    if app.exit_action in ("poweroff", "reboot"):
+        power(app.exit_action)
 
 
-def poweroff():
-    """Setup > Shut down. Needs passwordless sudo (the Pi's first user has it by default)."""
+def power(what):
+    """Setup > Shut down / Reboot. Needs sudo without a password for systemctl poweroff/reboot:
+    tools/install_autostart.sh adds that rule (/etc/sudoers.d/evfcam-power)."""
     import subprocess
-    print("powering off", flush=True)
-    r = subprocess.run(["sudo", "-n", "systemctl", "poweroff"])
+    print("powering off" if what == "poweroff" else "rebooting", flush=True)
+    r = subprocess.run(["sudo", "-n", "/usr/bin/systemctl", what])
     if r.returncode:
-        print("could not power off (sudo needs a password?): run  sudo poweroff", flush=True)
+        print(f"could not {what}: sudo wants a password. Run  sh tools/install_autostart.sh  "
+              f"(it adds the rule), or  sudo systemctl {what}", flush=True)
 
 
 def shutdown(app, inputs, cam, timeout=3.0):

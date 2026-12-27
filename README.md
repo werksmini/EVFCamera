@@ -116,7 +116,7 @@ dtoverlay=vc4-kms-v3d,cma-320
 cd ~/evfpi/EVFCamera && sh tools/install_autostart.sh      # with your venv active
 ```
 
-The app then runs as the `evfcam` service. Stop it (`sudo systemctl stop evfcam`) before running `python3 -m evfcam` by hand; `journalctl -u evfcam -f` shows its output; `sh tools/install_autostart.sh --remove` undoes it. Setup > Shut down in the menu powers the Pi off (press OK twice).
+The app then runs as the `evfcam` service. Stop it (`sudo systemctl stop evfcam`) before running `python3 -m evfcam` by hand; `journalctl -u evfcam -f` shows its output; `sh tools/install_autostart.sh --remove` undoes it. Setup > Reboot and Setup > Shut down in the menu restart or power off the Pi (press OK twice); the installer adds the sudo rule they need.
 
 ## Battery level
 

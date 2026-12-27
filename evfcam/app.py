@@ -27,8 +27,8 @@ class App:
         self.peak = 1.0
         self.focus = (0.0, False)          # (level 0..1, in focus?)
         self.running = True
-        self.exit_action = None            # "poweroff" when Setup > Shut down was chosen
-        self._shutdown_asked = -1e9
+        self.exit_action = None            # "poweroff" or "reboot", from the Setup page
+        self._power_asked = {}
         self.modes = {m.name: m(self) for m in MODES}
         self.mode = self.modes["shoot"]
         self.mode.enter()
@@ -84,16 +84,19 @@ class App:
             self._dirty_since = None
 
     def run_action(self, name):
-        if name == "shutdown":
+        if name in ("shutdown", "reboot"):
+            word = "shut down" if name == "shutdown" else "reboot"
             now = time.monotonic()
-            if now - self._shutdown_asked > 3:            # first OK: ask
-                self._shutdown_asked = now
-                self.ui.toast("Press OK again to shut down", 3)
+            if now - self._power_asked.get(name, -1e9) > 3:     # first OK: ask
+                self._power_asked = {name: now}
+                self.ui.toast(f"Press OK again to {word}", 3)
                 return
             self.save_settings()
+            sub = ("wait for the green light to stop before switching off" if name == "shutdown"
+                   else "the camera will be back in about a minute")
             self.cam.show_overlay(self.ui.finish(self.ui.message(
-                "Shutting down", "wait for the green light to stop before switching off")))
-            self.exit_action = "poweroff"
+                "Shutting down" if name == "shutdown" else "Rebooting", sub)))
+            self.exit_action = "poweroff" if name == "shutdown" else "reboot"
             self.running = False
             return
         if name == "reset":

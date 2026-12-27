@@ -14,7 +14,7 @@ SERVICE=/etc/systemd/system/evfcam.service
 
 if [ "$1" = "--remove" ]; then
     sudo systemctl disable --now evfcam 2>/dev/null || true
-    sudo rm -f "$SERVICE"
+    sudo rm -f "$SERVICE" /etc/sudoers.d/evfcam-power
     sudo systemctl daemon-reload
     echo "autostart removed"
     exit 0
@@ -43,6 +43,13 @@ RestartSec=2
 [Install]
 WantedBy=multi-user.target
 UNIT
+
+# Let the menu's Shut down and Reboot work without a password (only these two commands).
+RULE=/etc/sudoers.d/evfcam-power
+printf '%s ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot\n' "$USER_NAME" \
+    | sudo tee "$RULE.tmp" > /dev/null
+sudo chmod 440 "$RULE.tmp"
+if sudo visudo -cf "$RULE.tmp" > /dev/null; then sudo mv "$RULE.tmp" "$RULE"; else sudo rm -f "$RULE.tmp"; echo "sudo rule not added"; fi
 
 sudo systemctl daemon-reload
 sudo systemctl enable --now evfcam

@@ -311,3 +311,12 @@ def test_shutdown_needs_two_presses():
     assert app.running and app.exit_action is None      # first OK only asks
     press(app, A.OK)
     assert not app.running and app.exit_action == "poweroff"
+
+
+def test_reboot_needs_two_presses():
+    app = make_app()
+    open_item(app, "Setup", "Reboot")
+    press(app, A.OK)
+    assert app.running
+    press(app, A.OK)
+    assert not app.running and app.exit_action == "reboot"
