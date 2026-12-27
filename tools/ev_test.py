@@ -47,7 +47,7 @@ for ev in (0.0, -2.0, -1.0, 0.0, 1.0, 2.0):
     req = p.capture_request()
     try:
         md = req.get_metadata()
-        arr = req.make_array("main")[:, :, :3]
+        arr = req.make_array("main")[:, :, :3]        # XBGR8888 -> R, G, B
     finally:
         req.release()
     luma = arr.mean(axis=2)
@@ -55,7 +55,7 @@ for ev in (0.0, -2.0, -1.0, 0.0, 1.0, 2.0):
     base = base or total
     print(f"{ev:+5.1f} {md['ExposureTime']:>7}us {md['AnalogueGain']:6.2f} {md.get('DigitalGain', 1):6.2f} "
           f"{total / base:6.2f} {luma.mean():5.0f} {100 * (luma > 250).mean():6.1f}", flush=True)
-    Image.fromarray(arr[:, :, ::-1]).resize((640, 480)).save(os.path.join(out_dir, f"ev{ev:+.1f}.jpg"))
+    Image.fromarray(np.ascontiguousarray(arr)).resize((640, 480)).save(os.path.join(out_dir, f"ev{ev:+.1f}.jpg"))
 p.stop()
 p.close()
 print("Each +1 EV should roughly double 'exp x' and -1 halve it.  Frames saved in", out_dir)
