@@ -15,7 +15,7 @@ param(
     [int]$EveryMin   = 5,
     [switch]$Remove
 )
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"     # "Stop" turns ssh warnings on stderr into errors in Windows PowerShell
 $taskName = "EVFCamera photo sync"
 $home_dir = Join-Path $env:LOCALAPPDATA "EVFCamera"
 
@@ -28,16 +28,16 @@ if ($Remove) {
 # 1. SSH key login, so the sync never needs a password.
 $key = Join-Path $env:USERPROFILE ".ssh\id_ed25519"
 if (-not (Test-Path $key)) {
-    Write-Host "Making an SSH key (press Enter at the prompts for no passphrase)..."
+    Write-Host "Making an SSH key: press Enter twice at the passphrase prompts (no passphrase)."
     New-Item -ItemType Directory -Path (Split-Path $key) -Force | Out-Null
-    & ssh-keygen -t ed25519 -f $key -N '""' -q
+    & ssh-keygen -t ed25519 -f $key
 }
 & ssh -o BatchMode=yes -o ConnectTimeout=5 $PiHost "true" 2>$null
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Putting the key on the Pi: enter the Pi password once."
     Get-Content "$key.pub" | & ssh $PiHost "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
     & ssh -o BatchMode=yes -o ConnectTimeout=5 $PiHost "true"
-    if ($LASTEXITCODE -ne 0) { throw "Key login to $PiHost still fails; is the Pi on and the address right?" }
+    if ($LASTEXITCODE -ne 0) { Write-Error "Key login to $PiHost still fails; is the Pi on and the address right?"; exit 1 }
 }
 Write-Host "Key login to $PiHost works."
 
@@ -47,8 +47,8 @@ Copy-Item (Join-Path $PSScriptRoot "pc_sync.ps1") $home_dir -Force
 $script = Join-Path $home_dir "pc_sync.ps1"
 
 # 3. Scheduled task: every few minutes, hidden, only while you're logged in (it uses your key).
-$args = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" -PiHost `"$PiHost`" -Dest `"$Dest`""
-$action   = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $args
+$taskArgs = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" -PiHost `"$PiHost`" -Dest `"$Dest`""
+$action   = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $taskArgs
 $trigger  = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $EveryMin)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null

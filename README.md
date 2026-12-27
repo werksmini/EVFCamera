@@ -121,3 +121,13 @@ The app then runs as the `evfcam` service. Stop it (`sudo systemctl stop evfcam`
 ## Battery level
 
 The top bar shows the battery from a PiSugar (through its `pisugar-server` daemon) or, on the MVP board, the MAX17048 fuel gauge. A ⚡ in front means it's on external power. Startup prints which one it found, e.g. `battery: PiSugar 64%  3.85 V`. Check the PiSugar daemon with `echo "get battery" | nc -q 0 127.0.0.1 8423`.
+
+## Copy photos to a PC automatically (Windows)
+
+On the PC, from a copy of `tools/pc/` (download the repo, or `scp -r parker@<pi>:evfpi/EVFCamera/tools/pc .`):
+
+```
+powershell -ExecutionPolicy Bypass -File install_pc_sync.ps1 -Dest "G:\Photos\PiCamEVF"
+```
+
+It sets up SSH key login to the Pi (asks for the Pi password once) and a scheduled task that copies new JPEG and DNG files every 5 minutes into date folders, skipping anything already copied. Nothing is deleted on either side. `-Remove` undoes it; `<Dest>\sync.log` shows what it did.

@@ -15,7 +15,7 @@ param(
     [string]$Dest      = "G:\Photos\PiCamEVF",
     [int]$SettleSec    = 15                         # skip files written in the last few seconds
 )
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"     # "Stop" turns ssh warnings on stderr into errors in Windows PowerShell
 $ssh = @("-o", "BatchMode=yes", "-o", "ConnectTimeout=5")
 $log = Join-Path $Dest "sync.log"
 
@@ -27,15 +27,16 @@ function Log($msg) {
 
 if (-not (Test-Path $Dest)) { New-Item -ItemType Directory -Path $Dest -Force | Out-Null }
 
-# One SSH call lists every photo on the Pi: name, size, age in seconds.
-$cmd = "cd ~/$RemoteDir 2>/dev/null && now=`$(date +%s) && find . -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.dng' \) -printf '%f\t%s\t%T@\n' | awk -F'\t' -v n=`$now '{printf `"%s\t%s\t%d\n`", `$1, `$2, n-`$3}'"
-$listing = & ssh @ssh $PiHost $cmd 2>$null
-if ($LASTEXITCODE -ne 0) { exit 0 }                 # Pi off or unreachable: try again next time
+# One SSH call: the Pi's clock, then every photo as name <tab> size <tab> modified time.
+$cmd = "cd ~/$RemoteDir 2>/dev/null && date +%s && find . -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.dng' \) -printf '%f\t%s\t%T@\n'"
+$listing = @(& ssh @ssh $PiHost $cmd 2>$null)
+if ($LASTEXITCODE -ne 0 -or $listing.Count -eq 0) { exit 0 }   # Pi off or unreachable: try next time
+$now = [double]$listing[0]
 
 $todo = @()
-foreach ($row in $listing) {
-    $name, $size, $age = $row -split "`t"
-    if (-not $name -or [int]$age -lt $SettleSec) { continue }
+foreach ($row in ($listing | Select-Object -Skip 1)) {
+    $name, $size, $mtime = $row -split "`t"
+    if (-not $name -or ($now - [double]$mtime) -lt $SettleSec) { continue }
     if ($name -notmatch '^(\d{4})(\d{2})(\d{2})_') { $day = "undated" } else { $day = "$($matches[1])-$($matches[2])-$($matches[3])" }
     $target = Join-Path (Join-Path $Dest $day) $name
     $have = Get-Item -LiteralPath $target -ErrorAction SilentlyContinue
@@ -51,7 +52,7 @@ $copied = 0
 for ($i = 0; $i -lt $todo.Count; $i += 40) {        # batches keep the command line short
     $batch = $todo[$i..([Math]::Min($i + 39, $todo.Count - 1))]
     $sources = $batch | ForEach-Object { "${PiHost}:$RemoteDir/$($_.Name)" }
-    & scp -q @ssh -p @sources "$incoming\" 2>&1 | ForEach-Object { Log "scp: $_" }
+    & scp -q @ssh -p @sources $incoming 2>&1 | ForEach-Object { Log "scp: $_" }
     foreach ($f in $batch) {
         $tmp = Join-Path $incoming $f.Name
         if (-not (Test-Path -LiteralPath $tmp)) { Log "missed $($f.Name)"; continue }
