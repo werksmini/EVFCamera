@@ -32,11 +32,20 @@ class Config:
         21: "SHUTTER_FULL",  # pin 40  right of the D-pad; single-stage for now
     })
 
+    show_presses: bool = True             # brief pop-up naming each button press (with its GPIO)
+
     zoom_levels: tuple = (5, 10)          # Magnify mode steps
     in_focus: float = 0.95                # focus square goes green within 95% of peak sharpness
     peak_decay: float = 0.999             # how fast the "best focus" mark forgets
     redraw_s: float = 0.2                 # overlay refresh interval
     settings_path: str = os.path.expanduser("~/.config/evfcam/settings.json")
+
+    def gpio_for(self, action):
+        """The GPIO pin wired to this action, or None (keyboard-only actions)."""
+        for pin, name in self.buttons.items():
+            if name == action.name:
+                return pin
+        return None
 
 
 

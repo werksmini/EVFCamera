@@ -39,7 +39,17 @@ class App:
             self.mode = self.modes[name]
             self.mode.enter()
 
+    PRESS_LABELS = {
+        A.UP: "\u25b2 UP", A.DOWN: "\u25bc DOWN", A.LEFT: "\u25c0 LEFT", A.RIGHT: "RIGHT \u25b6",
+        A.OK: "\u25cf OK", A.SHUTTER_FULL: "SHUTTER", A.SHUTTER_HALF: "HALF-PRESS",
+        A.DIAL_UP: "DIAL +", A.DIAL_DOWN: "DIAL \u2212",
+    }
+
     def handle(self, action):
+        if self.cfg.show_presses and action != A.QUIT:
+            label = self.PRESS_LABELS.get(action, action.name)
+            pin = self.cfg.gpio_for(action)
+            self.ui.press(f"{label}   GPIO {pin}" if pin is not None else label)
         if action == A.QUIT:
             self.save_settings()
             self.running = False

@@ -44,6 +44,7 @@ class UI:
         self.bar_h = int(48 * k)
         self._toast, self._toast_until = "", 0.0
         self.battery = None                      # e.g. "87%", set by the app; None hides it
+        self._press, self._press_until = "", 0.0
 
     # --- helpers ----------------------------------------------------------------------
     def canvas(self, fill=(0, 0, 0, 0)):
@@ -52,6 +53,10 @@ class UI:
 
     def toast(self, text, seconds=1.5):
         self._toast, self._toast_until = text, time.monotonic() + seconds
+
+    def press(self, text, seconds=0.35):
+        """Brief pop-up naming the button just pressed (Setup can turn it off)."""
+        self._press, self._press_until = text, time.monotonic() + seconds
 
     def clear_toast(self):
         self._toast_until = 0.0
@@ -64,6 +69,14 @@ class UI:
             tw = d.textlength(self._toast, font=self.small)
             d.rectangle([cx - tw / 2 - 20, y, cx + tw / 2 + 20, y + 50], fill=(0, 0, 0, 190))
             d.text((cx, y + 25), self._toast, font=self.small, fill=GREEN, anchor="mm")
+        if time.monotonic() < self._press_until:
+            d = ImageDraw.Draw(img)
+            cx, cy = self.W // 2, self.H - self.bar_h - int(self.bar_h * 1.1)
+            tw = d.textlength(self._press, font=self.mid)
+            h = int(self.bar_h * 0.9)
+            d.rounded_rectangle([cx - tw / 2 - 24, cy - h / 2, cx + tw / 2 + 24, cy + h / 2],
+                                radius=h // 2, fill=(0, 0, 0, 200), outline=WHITE, width=2)
+            d.text((cx, cy), self._press, font=self.mid, fill=WHITE, anchor="mm")
         if self.cfg.flip:
             img = img.rotate(180)
         return np.asarray(img)

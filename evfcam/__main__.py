@@ -17,6 +17,7 @@ def main():
     ap.add_argument("--evf", action="store_true", help="use the 1280x960 EVF layout (no flip)")
     ap.add_argument("--bench", action="store_true", help="use the bench monitor layout")
     ap.add_argument("--fake", action="store_true", help="no camera: develop the UI anywhere")
+    ap.add_argument("--no-presses", action="store_true", help="hide the button-press pop-up")
     ap.add_argument("--photos", help="folder for photos (default ~/evfpi/photos)")
     args = ap.parse_args()
 
@@ -24,6 +25,8 @@ def main():
     use_evf = args.evf or (not args.bench and config.screen_mode() == (1280, 960))
     cfg = config.evf() if use_evf else config.bench()
     print("layout:", "EVF 1280x960" if use_evf else "bench monitor", flush=True)
+    if args.no_presses:
+        cfg.show_presses = False
     if args.photos:
         cfg.photos_dir = args.photos
 
