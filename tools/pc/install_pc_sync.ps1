@@ -1,19 +1,18 @@
 <#
-Sets up automatic photo sync from the EVFCamera Pi to this PC, every 5 minutes while you're
-logged in. Run once in PowerShell from the folder holding these two scripts:
+Sets up on-demand photo sync from the EVFCamera Pi to this PC: a "Sync EVF Camera" shortcut
+on the desktop. Nothing runs on a schedule. Run once in PowerShell from the folder holding these two scripts:
 
     powershell -ExecutionPolicy Bypass -File install_pc_sync.ps1
     powershell -ExecutionPolicy Bypass -File install_pc_sync.ps1 -Remove     # undo
 
 It (1) makes an SSH key if you don't have one and puts it on the Pi (asks for the Pi password
-once), (2) copies pc_sync.ps1 to %LOCALAPPDATA%\EVFCamera, (3) adds the scheduled task
-"EVFCamera photo sync", and (4) runs it once.
+once), (2) copies pc_sync.ps1 to %LOCALAPPDATA%\EVFCamera, (3) adds the desktop shortcut
+(and removes the old 5-minute task if an earlier version added it), and (4) runs it once.
 #>
 param(
     [string]$PiHost  = "parker@192.168.0.229",
     [string]$Dest    = "G:\Photos\PiCamEVF",
-    [int]$EveryMin   = 5,
-    [switch]$Remove
+        [switch]$Remove
 )
 $ErrorActionPreference = "Continue"     # "Stop" turns ssh warnings on stderr into errors in Windows PowerShell
 $taskName = "EVFCamera photo sync"
@@ -21,7 +20,8 @@ $home_dir = Join-Path $env:LOCALAPPDATA "EVFCamera"
 
 if ($Remove) {
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
-    Write-Host "Removed the scheduled task. Photos already copied stay in $Dest."
+    Remove-Item (Join-Path ([Environment]::GetFolderPath("Desktop")) "Sync EVF Camera.lnk") -ErrorAction SilentlyContinue
+    Write-Host "Removed the desktop shortcut. Photos already copied stay in $Dest."
     exit 0
 }
 
@@ -48,13 +48,17 @@ New-Item -ItemType Directory -Path $home_dir -Force | Out-Null
 Copy-Item (Join-Path $PSScriptRoot "pc_sync.ps1") $home_dir -Force
 $script = Join-Path $home_dir "pc_sync.ps1"
 
-# 3. Scheduled task: every few minutes, hidden, only while you're logged in (it uses your key).
-$taskArgs = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" -PiHost `"$PiHost`" -Dest `"$Dest`""
-$action   = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $taskArgs
-$trigger  = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $EveryMin)
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
-Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
-Write-Host "Scheduled '$taskName' every $EveryMin minutes -> $Dest"
+# 3. No schedule: sync only when you ask. Remove the old 5-minute task if an earlier version made it,
+#    and put a "Sync EVF Camera" shortcut on the desktop.
+Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+$lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Sync EVF Camera.lnk"
+$sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+$sh.TargetPath = "powershell.exe"
+$sh.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -PiHost `"$PiHost`" -Dest `"$Dest`" -Pause"
+$sh.IconLocation = "shell32.dll,302"
+$sh.Description = "Copy new photos from the EVFCamera Pi to $Dest"
+$sh.Save()
+Write-Host "Desktop shortcut: $lnk"
 
 # 4. First run now.
 & powershell -NoProfile -ExecutionPolicy Bypass -File $script -PiHost $PiHost -Dest $Dest

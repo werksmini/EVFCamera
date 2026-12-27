@@ -130,4 +130,4 @@ On the PC, from a copy of `tools/pc/` (download the repo, or `scp -r parker@<pi>
 powershell -ExecutionPolicy Bypass -File install_pc_sync.ps1 -Dest "G:\Photos\PiCamEVF"
 ```
 
-It sets up SSH key login to the Pi (asks for the Pi password once) and a scheduled task that copies new JPEG and DNG files every 5 minutes into date folders, skipping anything already copied. Nothing is deleted on either side. `-Remove` undoes it; `<Dest>\sync.log` shows what it did.
+It sets up SSH key login to the Pi (asks for the Pi password once) and a "Sync EVF Camera" desktop shortcut that copies new JPEG and DNG files into date folders when you run it, skipping anything already copied. Nothing is deleted on either side. `-Remove` undoes it; `<Dest>\sync.log` shows what it did.

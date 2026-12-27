@@ -7,17 +7,24 @@ copied (same name and size) are skipped, a half-copied file is copied again, and
 off or out of range the script just exits. A log is kept in <Dest>\sync.log.
 
 Run by hand:   powershell -ExecutionPolicy Bypass -File pc_sync.ps1
-Run every few minutes: see install_pc_sync.ps1.  Needs SSH key login to the Pi (no password).
+Desktop shortcut: see install_pc_sync.ps1.  Needs SSH key login to the Pi (no password).
 #>
 param(
     [string]$PiHost    = "parker@192.168.0.229",
     [string]$RemoteDir = "evfpi/photos",           # relative to the Pi user's home
     [string]$Dest      = "G:\Photos\PiCamEVF",
-    [int]$SettleSec    = 15                         # skip files written in the last few seconds
+    [int]$SettleSec    = 15,                        # skip files written in the last few seconds
+    [switch]$Pause                                  # keep the window open at the end (desktop shortcut)
 )
 $ErrorActionPreference = "Continue"     # "Stop" turns ssh warnings on stderr into errors in Windows PowerShell
 $ssh = @("-o", "BatchMode=yes", "-o", "ConnectTimeout=5")
 $log = Join-Path $Dest "sync.log"
+
+function Finish($msg) {
+    if ($msg) { Write-Host $msg }
+    if ($Pause) { Write-Host ""; Read-Host "Press Enter to close" | Out-Null }
+    exit 0
+}
 
 function Log($msg) {
     $line = "{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $msg
@@ -30,7 +37,7 @@ if (-not (Test-Path $Dest)) { New-Item -ItemType Directory -Path $Dest -Force | 
 # One SSH call: the Pi's clock, then every photo as name <tab> size <tab> modified time.
 $cmd = "cd ~/$RemoteDir 2>/dev/null && date +%s && find . -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.dng' \) -printf '%f\t%s\t%T@\n'"
 $listing = @(& ssh @ssh $PiHost $cmd 2>$null)
-if ($LASTEXITCODE -ne 0 -or $listing.Count -eq 0) { exit 0 }   # Pi off or unreachable: try next time
+if ($LASTEXITCODE -ne 0 -or $listing.Count -eq 0) { Finish "Camera not found at $PiHost (is it on and on this network?)" }
 $now = [double]$listing[0]
 
 $todo = @()
@@ -43,7 +50,7 @@ foreach ($row in ($listing | Select-Object -Skip 1)) {
     if ($have -and $have.Length -eq [long]$size) { continue }
     $todo += [pscustomobject]@{ Name = $name; Day = $day; Target = $target }
 }
-if ($todo.Count -eq 0) { exit 0 }
+if ($todo.Count -eq 0) { Finish "Up to date: no new photos." }
 
 Log "copying $($todo.Count) new file(s) from $PiHost"
 $incoming = Join-Path $Dest ".incoming"
@@ -62,3 +69,4 @@ for ($i = 0; $i -lt $todo.Count; $i += 40) {        # batches keep the command l
     }
 }
 Log "done: $copied copied"
+Finish "Photos are in $Dest"
