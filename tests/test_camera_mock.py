@@ -61,9 +61,20 @@ def install_mocks():
         def camera_configuration(self):
             return {"sensor": {"output_size": (2028, 1520), "bit_depth": 12}}
 
-        def capture_file(self, path):
-            self.shots.append(dict(self.controls))
-            open(path, "wb").close()
+        def capture_request(self):
+            cam = self
+            cam.shots.append({**cam.controls, "_format": cam.config.get("main", {}).get("format")})
+
+            class Req:
+                def save(self, name, path):
+                    open(path, "wb").close()
+
+                def save_dng(self, path):
+                    open(path, "wb").close()
+
+                def release(self):
+                    pass
+            return Req()
 
     pc.Picamera2 = Picamera2
     pc.Preview = types.SimpleNamespace(DRM="DRM")
@@ -89,6 +100,7 @@ def test_settings_survive_capture_and_return_to_preview():
     assert cam.p.shots[0]["Saturation"] == 0.0, "photo taken without black and white"
     assert cam.p.controls["Saturation"] == 0.0, "preview lost black and white after the shot"
     assert cam.p.config is cam.preview_cfg
+    assert cam.p.shots[0]["_format"] == "YUV420", "still should use the half-size YUV420 buffer"
 
 
 def test_aspect_crop_and_settings_together():

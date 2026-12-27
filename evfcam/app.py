@@ -116,6 +116,7 @@ class App:
         except CaptureError as e:
             print("photo failed:", e, flush=True)
             self.ui.toast("PHOTO FAILED: camera memory", 2.5)
+            self.draw()                    # replace the capture flash with the live view now
             return
         print("saved", ", ".join(files), flush=True)
 

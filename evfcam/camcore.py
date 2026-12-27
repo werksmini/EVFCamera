@@ -131,7 +131,9 @@ class Camera:
         x, y, w, h = aspect_rect(self.full_crop, settings.aspect)
         self.raw = settings.raw
         self.still_cfg = self.p.create_still_configuration(
-            main={"size": (w, h)},
+            # YUV420 is half the memory of RGB (18 MB instead of 37 MB at full size) and Picamera2
+            # writes it straight to JPEG with the same 4:2:0 colour as before.
+            main={"size": (w, h), "format": "YUV420"},
             raw={} if self.raw else None,
             buffer_count=1,                              # saves memory on the Zero
             transform=self.Transform(),                  # photos are never flipped
@@ -168,22 +170,27 @@ class Camera:
         try:
             self.p.switch_mode(self.still_cfg)
         except RuntimeError as e:
-            self.p.switch_mode(self.preview_cfg)      # if this fails too, the camera is gone
+            self._back_to_preview()                   # if this fails too, the camera is gone
             raise CaptureError(f"{e} ({cma_text()})") from e
         try:
-            if not self.raw:
-                self.p.capture_file(path)
-                return [path]
-            dng = path[:-4] + ".dng"
+            files = [path]
             req = self.p.capture_request()
             try:
                 req.save("main", path)
-                req.save_dng(dng)
+                if self.raw:
+                    files.append(path[:-4] + ".dng")
+                    req.save_dng(files[1])
             finally:
                 req.release()
-            return [path, dng]
+                req = None
+            return files
         finally:
-            self.p.switch_mode(self.preview_cfg)
+            self._back_to_preview()
+
+    def _back_to_preview(self):
+        """Live view again, with the current settings (a restart can drop some controls)."""
+        self.p.switch_mode(self.preview_cfg)
+        self.p.set_controls(self.live_controls)
 
     def show_overlay(self, rgba: np.ndarray):
         self.p.set_overlay(rgba)
