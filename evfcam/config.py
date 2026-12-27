@@ -24,10 +24,10 @@ class Config:
         18: "FN",           # pin 12  upper left; does what Setup > Fn button says (default Magnify)
         23: "MENU",         # pin 16
         24: "PLAY",         # pin 18  also Back inside the menu
-        25: "UP",           # pin 22  D-pad (Adafruit 504)
-        8: "LEFT",          # pin 24  (SPI CE0: keep SPI off)
-        7: "DOWN",          # pin 26  (SPI CE1)
-        16: "RIGHT",        # pin 36  (pin 34 next to it is the D-pad's ground)
+        25: "LEFT",         # pin 22  D-pad (Adafruit 504); directions set from the bench test
+        8: "UP",            # pin 24  (SPI CE0: keep SPI off)
+        7: "RIGHT",         # pin 26  (SPI CE1)
+        16: "DOWN",         # pin 36
         20: "OK",           # pin 38  D-pad press
         21: "SHUTTER_FULL",  # pin 40  right of the D-pad; single-stage for now
     })
