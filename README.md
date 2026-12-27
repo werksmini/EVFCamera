@@ -61,7 +61,7 @@ cd ~/evfpi/EVFCamera && git pull
 python3 -m evfcam            # bench monitor (flipped, 960x720 window)
 python3 -m evfcam --evf      # 0.4" EVF, 1280x960, not flipped
 python3 -m evfcam --fake     # no camera: work on the UI anywhere
-python3 -m evfcam --no-presses   # hide the pop-up that names each button press
+python3 -m evfcam --presses   # pop-up naming each button press and its GPIO (wiring checks)
 ```
 
 At the shutter press the screen goes dark with a white border and a red dot until the photo is saved, then live view returns with "SAVED". Review after the shot and the flash itself are in Menu > Display. In Shoot mode, the EV readout turns red with "MAX" when the exposure can't get any brighter.

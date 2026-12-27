@@ -32,7 +32,7 @@ class Config:
         21: "SHUTTER_FULL",  # pin 40  right of the D-pad; single-stage for now
     })
 
-    show_presses: bool = True             # brief pop-up naming each button press (with its GPIO)
+    show_presses: bool = False            # brief pop-up naming each button press (--presses turns it on)
 
     zoom_levels: tuple = (5, 10)          # Magnify mode steps
     in_focus: float = 0.95                # focus square goes green within 95% of peak sharpness
