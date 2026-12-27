@@ -29,6 +29,8 @@ class App:
         self.running = True
         self.exit_action = None            # "poweroff" or "reboot", from the Setup page
         self._power_asked = {}
+        from .pcsync import PcSync
+        self.pcsync = PcSync(cfg.photos_dir)
         self.modes = {m.name: m(self) for m in MODES}
         self.mode = self.modes["shoot"]
         self.mode.enter()
@@ -84,6 +86,9 @@ class App:
             self._dirty_since = None
 
     def run_action(self, name):
+        if name == "sync_pc":
+            self.pcsync.start(lambda text: self.ui.toast(text, 2.5))
+            return
         if name in ("shutdown", "reboot"):
             word = "shut down" if name == "shutdown" else "reboot"
             now = time.monotonic()

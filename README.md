@@ -131,3 +131,12 @@ powershell -ExecutionPolicy Bypass -File install_pc_sync.ps1 -Dest "G:\Photos\Pi
 ```
 
 It sets up SSH key login to the Pi (asks for the Pi password once) and a "Sync EVF Camera" desktop shortcut that copies new JPEG and DNG files into date folders when you run it, skipping anything already copied. Nothing is deleted on either side. `-Remove` undoes it; `<Dest>\sync.log` shows what it did.
+
+## Sync to PC from the camera
+
+Menu > Setup > Sync to PC copies new photos to a shared folder on the PC, in date folders, skipping what's already there. One-time setup:
+
+1. On the PC, share the destination folder: right-click it > Properties > Sharing > Advanced Sharing > Share this folder, name `PiCamEVF`, Permissions: your user with Change.
+2. On the Pi, with the venv active: `pip install smbprotocol`, then `python3 tools/setup_pc_share.py` (PC name or IP, share name, Windows user and password; it tests by writing a file).
+
+`python3 tools/setup_pc_share.py --test` re-checks the saved settings.

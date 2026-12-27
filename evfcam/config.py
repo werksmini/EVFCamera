@@ -67,5 +67,5 @@ def screen_mode():
 
 
 def evf() -> Config:
-    """The 0.4" EVF: 1280x960, filled edge to edge, not flipped."""
-    return Config(win_x=0, win_y=0, win_w=1280, win_h=960, flip=False)
+    """The 0.4" EVF: 1280x960, filled edge to edge, turned 180 degrees as it's mounted."""
+    return Config(win_x=0, win_y=0, win_w=1280, win_h=960, flip=True)

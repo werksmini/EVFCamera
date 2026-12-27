@@ -320,3 +320,11 @@ def test_reboot_needs_two_presses():
     assert app.running
     press(app, A.OK)
     assert not app.running and app.exit_action == "reboot"
+
+
+def test_sync_to_pc_without_setup_says_so(tmp_path):
+    from evfcam import pcsync
+    s = pcsync.PcSync(str(tmp_path), conf_path=str(tmp_path / "none.json"))
+    assert not s.configured()
+    assert "Set up PC sync" in s.sync()
+    assert pcsync.day_folder("20261227_011704.jpg") == "2026-12-27"
