@@ -54,6 +54,17 @@ def main():
         print("interrupted: closing down")
     finally:
         shutdown(app, inputs, cam)
+    if app.exit_action == "poweroff":
+        poweroff()
+
+
+def poweroff():
+    """Setup > Shut down. Needs passwordless sudo (the Pi's first user has it by default)."""
+    import subprocess
+    print("powering off", flush=True)
+    r = subprocess.run(["sudo", "-n", "systemctl", "poweroff"])
+    if r.returncode:
+        print("could not power off (sudo needs a password?): run  sudo poweroff", flush=True)
 
 
 def shutdown(app, inputs, cam, timeout=3.0):

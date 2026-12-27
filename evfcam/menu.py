@@ -109,6 +109,7 @@ PAGES = [
         Item("Photos", kind="info", info=_photo_count),
         Item("Version", kind="info", info=lambda app: f"evfcam {__version__}"),
         Item("Reset all settings", kind="action", action="reset"),
+        Item("Shut down", kind="action", action="shutdown"),
     ]),
 ]
 

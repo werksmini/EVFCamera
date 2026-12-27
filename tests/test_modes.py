@@ -270,3 +270,12 @@ def test_battery_reads_gauge_and_shows_in_top_bar():
     assert b._read()
     assert abs(b.volts - 4.0) < 1e-6 and b.text() == "88%"
     assert Battery(enabled=False).text() is None
+
+
+def test_shutdown_needs_two_presses():
+    app = make_app()
+    open_item(app, "Setup", "Shut down")
+    press(app, A.OK)
+    assert app.running and app.exit_action is None      # first OK only asks
+    press(app, A.OK)
+    assert not app.running and app.exit_action == "poweroff"

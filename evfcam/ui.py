@@ -202,13 +202,35 @@ class UI:
         d.text((32, H - 40), hint, font=self.small, fill=GREY, anchor="lm")
         return img
 
-    def capture_flash(self):
-        """Shown from the shutter press until the photo is saved: dark screen, white border."""
+    def capture_flash(self, frame=None, aspect="4:3", border=True):
+        """Shown from the shutter press until the photo is saved: the frame at the press, frozen,
+        cropped to the photo's aspect, with a white border (Display > Capture flash) and SAVING."""
         img, d = self.canvas((0, 0, 0, 255))
-        b = max(6, self.W // 120)
-        d.rectangle([b // 2, b // 2, self.W - b // 2, self.H - b // 2], outline=WHITE, width=b)
-        r = 9
-        d.ellipse([self.W - 40 - r, 30 - r, self.W - 40 + r, 30 + r], fill=RED)
+        if frame is not None:
+            img = frame.convert("RGBA").resize((self.W, self.H))
+            mask, md = self.canvas()
+            self._aspect_mask(md, aspect)
+            img = Image.alpha_composite(img, mask)       # stays opaque: the live view is hidden
+            d = ImageDraw.Draw(img)
+        if border:
+            b = max(6, self.W // 120)
+            d.rectangle([b // 2, b // 2, self.W - b // 2, self.H - b // 2], outline=WHITE, width=b)
+        cx, y = self.W // 2, self.H - self.bar_h - int(self.bar_h * 0.9)
+        tw = d.textlength("SAVING", font=self.mid)
+        h = int(self.bar_h * 0.85)
+        d.rounded_rectangle([cx - tw / 2 - 44, y - h / 2, cx + tw / 2 + 24, y + h / 2],
+                            radius=h // 2, fill=(0, 0, 0, 200))
+        r = max(6, h // 6)
+        d.ellipse([cx - tw / 2 - 30 - r, y - r, cx - tw / 2 - 30 + r, y + r], fill=RED)
+        d.text((cx + 4, y), "SAVING", font=self.mid, fill=WHITE, anchor="mm")
+        return img
+
+    def message(self, text, sub=""):
+        """Full-screen message, e.g. while shutting down."""
+        img, d = self.canvas((0, 0, 0, 255))
+        d.text((self.W // 2, self.H // 2 - (20 if sub else 0)), text, font=self.big, fill=WHITE, anchor="mm")
+        if sub:
+            d.text((self.W // 2, self.H // 2 + 30), sub, font=self.small, fill=GREY, anchor="mm")
         return img
 
     def review(self, frame, name):

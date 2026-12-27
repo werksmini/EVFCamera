@@ -109,3 +109,11 @@ The Zero 2 W shares its 512 MB with the camera's memory pool (CMA). The app alre
 ```
 dtoverlay=vc4-kms-v3d,cma-320
 ```
+
+## Start at boot
+
+```
+cd ~/evfpi/EVFCamera && sh tools/install_autostart.sh      # with your venv active
+```
+
+The app then runs as the `evfcam` service. Stop it (`sudo systemctl stop evfcam`) before running `python3 -m evfcam` by hand; `journalctl -u evfcam -f` shows its output; `sh tools/install_autostart.sh --remove` undoes it. Setup > Shut down in the menu powers the Pi off (press OK twice).

@@ -27,6 +27,8 @@ class App:
         self.peak = 1.0
         self.focus = (0.0, False)          # (level 0..1, in focus?)
         self.running = True
+        self.exit_action = None            # "poweroff" when Setup > Shut down was chosen
+        self._shutdown_asked = -1e9
         self.modes = {m.name: m(self) for m in MODES}
         self.mode = self.modes["shoot"]
         self.mode.enter()
@@ -82,6 +84,18 @@ class App:
             self._dirty_since = None
 
     def run_action(self, name):
+        if name == "shutdown":
+            now = time.monotonic()
+            if now - self._shutdown_asked > 3:            # first OK: ask
+                self._shutdown_asked = now
+                self.ui.toast("Press OK again to shut down", 3)
+                return
+            self.save_settings()
+            self.cam.show_overlay(self.ui.finish(self.ui.message(
+                "Shutting down", "wait for the green light to stop before switching off")))
+            self.exit_action = "poweroff"
+            self.running = False
+            return
         if name == "reset":
             self.settings = Settings()
             self.cam.apply(self.settings)
@@ -107,10 +121,11 @@ class App:
         path = os.path.join(cfg.photos_dir, name)
 
         st = self.settings
-        frame = self.cam.grab_preview() if st.review_s > 0 else None    # free: already in memory
-        if st.capture_flash:
-            self.cam.show_overlay(self.ui.finish(self.ui.capture_flash()))
-            self.cam.wait_frame()          # let the flash reach the screen before the preview freezes
+        frame = self.cam.grab_preview()    # already in memory; shown while saving, and in Review
+        # The live view stops while the sensor switches to full resolution: show the frame
+        # from the press instead of a black screen.
+        self.cam.show_overlay(self.ui.finish(self.ui.capture_flash(frame, st.aspect, st.capture_flash)))
+        self.cam.wait_frame()              # let it reach the screen before the preview stops
         try:
             files = self.cam.capture(path)
         except CaptureError as e:
@@ -120,7 +135,7 @@ class App:
             return
         print("saved", ", ".join(files), flush=True)
 
-        if frame is not None:
+        if st.review_s > 0:
             self.modes["review"].show(frame, name, st.review_s)
             self.switch("review")
         else:
