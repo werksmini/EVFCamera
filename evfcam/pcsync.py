@@ -1,6 +1,6 @@
 """Setup > Sync to PC: copy new photos to a shared folder on the PC (Windows file sharing, SMB).
 
-Photos land in date folders, the same layout as the PC's own sync script, so both can be used:
+Photos land in date folders:
     \\\\PC\\PiCamEVF\\2026-12-27\\20261227_011704.jpg
 A file already there with the same size is skipped; nothing is ever deleted. Each file is written
 under a temporary name and renamed when complete, so a cut-off copy never looks finished.
