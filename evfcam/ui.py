@@ -105,7 +105,7 @@ class UI:
             d.text((W * 0.575, y), f"{ev:+.1f}" + (" MAX" if limit else " EV"), font=self.big,
                    fill=RED if limit else YELLOW, anchor="lm")
         if self.battery:
-            low = float(self.battery.rstrip("%")) < 15
+            low = float(self.battery.lstrip("\u26a1").rstrip("%")) < 15
             x = W - 16 - d.textlength("AE LOCK", font=self.mid) - 20     # just left of the AE label
             d.text((x, y), self.battery, font=self.mid, fill=RED if low else WHITE, anchor="rm")
         if mode != "Manual":

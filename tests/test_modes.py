@@ -258,18 +258,50 @@ def test_button_map_uses_outer_row_pins_only():
 
 
 def test_battery_reads_gauge_and_shows_in_top_bar():
-    from evfcam.battery import Battery
+    from evfcam.battery import Battery, Max17048
 
     class FakeBus:
         def read_i2c_block_data(self, addr, reg, n):
             assert addr == 0x36
             return {0x02: [0xC8, 0x00], 0x04: [87, 128]}[reg]   # 51200 * 78.125 uV = 4.0 V, 87.5 %
 
-    b = Battery(enabled=False)
-    b._bus = FakeBus()
-    assert b._read()
+    b = Battery(sources=[Max17048(FakeBus())])
+    b.close()
     assert abs(b.volts - 4.0) < 1e-6 and b.text() == "88%"
     assert Battery(enabled=False).text() is None
+
+
+def test_battery_from_pisugar_server():
+    import socket
+    import threading
+    from evfcam import battery as bat
+
+    replies = {"battery": "battery: 64.3", "battery_v": "battery_v: 3.85",
+               "battery_power_plugged": "battery_power_plugged: true",
+               "battery_charging": "battery_charging: true"}
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen()
+
+    def serve():
+        while True:
+            try:
+                c, _ = srv.accept()
+            except OSError:
+                return
+            with c:
+                key = c.recv(64).decode().split()[1]
+                c.sendall((replies[key] + "\n").encode())
+    threading.Thread(target=serve, daemon=True).start()
+    old = bat.PISUGAR_TCP
+    bat.PISUGAR_TCP = srv.getsockname()
+    try:
+        b = bat.Battery(sources=[bat.PiSugar()])
+        b.close()
+    finally:
+        bat.PISUGAR_TCP = old
+        srv.close()
+    assert b.text() == "\u26a164%" and b.volts == 3.85 and "PiSugar" in b.status()
 
 
 def test_shutdown_needs_two_presses():

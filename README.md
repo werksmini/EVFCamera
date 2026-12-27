@@ -117,3 +117,7 @@ cd ~/evfpi/EVFCamera && sh tools/install_autostart.sh      # with your venv acti
 ```
 
 The app then runs as the `evfcam` service. Stop it (`sudo systemctl stop evfcam`) before running `python3 -m evfcam` by hand; `journalctl -u evfcam -f` shows its output; `sh tools/install_autostart.sh --remove` undoes it. Setup > Shut down in the menu powers the Pi off (press OK twice).
+
+## Battery level
+
+The top bar shows the battery from a PiSugar (through its `pisugar-server` daemon) or, on the MVP board, the MAX17048 fuel gauge. A ⚡ in front means it's on external power. Startup prints which one it found, e.g. `battery: PiSugar 64%  3.85 V`. Check the PiSugar daemon with `echo "get battery" | nc -q 0 127.0.0.1 8423`.
